@@ -1,6 +1,6 @@
 # WorldEdit
 
-Project page of the paper *WorldEdit: Agents Edit the Weights, a Differentiable World Model Checks and Refines Them* (Jia Luo, 2026).
+Project page of the paper *WorldEdit: Agents Edit the Weights, a Differentiable World Model Checks and Refines Them* (Jia Luo and Jiaqi Bai, equal contribution, 2026).
 
 - Page: https://gacn2890356890-rgb.github.io/worldedit/
 - Paper: [paper.pdf](paper.pdf)
