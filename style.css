@@ -131,7 +131,19 @@ h4 { margin: 0; font-size: 17px; }
 .fwsvg .ns { fill: #7d88a2; font-size: 12.5px; }
 .fwsvg .bot rect, .fwsvg .bot circle { fill: none; stroke: #9cc3ff; stroke-width: 2.5; }
 .fwsvg .bot path { fill: none; stroke: #9cc3ff; stroke-width: 2.5; stroke-linecap: round; }
-.fwsvg .bot .spark { stroke: var(--amber); opacity: .9; }
+.fwsvg .bot { opacity: 0; transition: opacity .5s; }
+.fwsvg .bot.on { opacity: 1; }
+.fwsvg .bot .acc { stroke: var(--amber); fill: none; }
+.fwsvg .fault { fill: #f0a27f; font-size: 12.5px; }
+.fwsvg #fw-slots rect.if { fill: rgba(52, 211, 153, .35); stroke: var(--green); }
+.sys-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 4px 4px 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.sy b, .sy small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sy { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--mute);
+  padding: 7px 14px; border-radius: 12px; cursor: pointer; font: inherit; text-align: left; transition: border-color .25s, background .25s, color .25s; }
+.sy b { font-size: 14px; font-weight: 600; } .sy small { font-size: 11.5px; color: var(--dim); }
+.sy:hover { border-color: rgba(91, 157, 255, .4); }
+.sy[aria-pressed="true"] { color: #fff; border-color: rgba(52, 211, 153, .65); background: rgba(52, 211, 153, .12); }
+.sy[aria-pressed="true"] small { color: #a8e9cf; }
 .fwsvg .role rect { fill: rgba(91, 157, 255, .06); stroke: rgba(91, 157, 255, .25); transition: all .35s; }
 .fwsvg .role .rn { fill: #dbe5fb; font: 600 14.5px var(--sans); } .fwsvg .role .rd { fill: #7d88a2; font-size: 11.5px; }
 .fwsvg .role.on rect { fill: rgba(91, 157, 255, .28); stroke: #7cb4ff; filter: url(#glow); }
@@ -174,7 +186,7 @@ h4 { margin: 0; font-size: 17px; }
 .fwsvg .part.g { fill: #34d399; } .fwsvg .part.v { fill: #b69dff; } .fwsvg .part.c { fill: #38d6f5; }
 
 /* results */
-.fcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+.fcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 48px; }
 .fcard { padding: 22px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); }
 .fcard .k { margin: 0; font-weight: 600; color: #fff; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .fcard .k span { color: var(--dim); font-weight: 400; font-size: 13.5px; }
@@ -224,8 +236,8 @@ tr.ours td { color: #fff; font-weight: 600; }
 .vid .stage video { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; }
 .vid .meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; margin-top: 16px; }
 .vid .meta p { color: var(--mute); font-size: 15px; margin: 6px 0 0; }
-.panels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; font-size: 14px; }
-.panels li { display: flex; justify-content: space-between; gap: 10px; color: var(--mute); padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.panels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 18px; font-size: 14px; }
+.panels li { display: flex; flex-direction: column; gap: 2px; color: var(--mute); padding: 6px 0; border-bottom: 1px dashed var(--line); line-height: 1.35; }
 .panels li span { color: #fff; white-space: nowrap; } .panels li .fell { color: var(--red); }
 .panels li.ours { color: #fff; font-weight: 600; } .panels li.ours span { color: var(--green); }
 
@@ -288,6 +300,8 @@ footer p { max-width: 900px; margin: 0 auto; }
   .nav .lnk { display: none; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .tldr, .fcards, .scopes, .limits, .bstats { grid-template-columns: 1fr; }
+  .fcards { grid-template-columns: repeat(2, 1fr); }
+  .sys-pick { display: flex; flex-wrap: wrap; }
   .race-body { grid-template-columns: 1fr; }
   .race-bars { min-height: 290px; }
   .vid .meta { grid-template-columns: 1fr; }
@@ -295,6 +309,8 @@ footer p { max-width: 900px; margin: 0 auto; }
   .sec { padding: 84px 0; }
 }
 @media (max-width: 560px) {
+  .fcards { grid-template-columns: 1fr; }
+  .sy { padding: 5px 10px; } .sy b { font-size: 12.5px; } .sy small { display: none; }
   body { font-size: 16px; }
   .chip { flex-wrap: wrap; justify-content: center; row-gap: 2px; border-radius: 18px; font-size: 12.5px; }
   .tile, .tile:nth-child(2) { aspect-ratio: auto; }
