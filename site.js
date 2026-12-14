@@ -360,53 +360,77 @@
     if (reduce) show(last);
   }
 
-  /* ------------------------------------------------------------ beyond robots: replay of real traces */
-  var sd = $('#scope-data');
-  if (sd) {
-    var SD = JSON.parse(sd.textContent);
-    $$('.scope').forEach(function (card) {
-      var s = SD.s[+card.getAttribute('data-scope')], c = $('canvas', card), x2 = c.getContext('2d'), ph = $('.ph', card), dprS = Math.min(2, window.devicePixelRatio || 1);
-      var Wc = 0, Hc = 0, rafS = 0, vis2 = false, start = 0, delay = +card.getAttribute('data-scope') * 600;
-      var PH = [{ k: 'src', lab: 'source system', cls: '', dur: 3600, hold: 900 }, { k: 'before', lab: 'changed system, unadapted', cls: 'bad', dur: 3600, hold: 2200 }, { k: 'after', lab: 'after WorldEdit', cls: 'ok', dur: 3600, hold: 2400 }];
-      var total = PH.reduce(function (a, p) { return a + p.dur + p.hold; }, 0);
-      var sizeS = function () { Wc = c.clientWidth; Hc = c.clientHeight; c.width = Wc * dprS; c.height = Hc * dprS; x2.setTransform(dprS, 0, 0, dprS, 0, 0); };
-      var draw = function (pi, f) {
-        var p = PH[pi], tr = s[p.k], m = { l: 34, r: 8, t: 22, b: 20 }, lo = s.ylim[0], hi = s.ylim[1];
-        var X = function (step) { return m.l + step / s.steps * (Wc - m.l - m.r); }, Y = function (v) { return m.t + (1 - (v - lo) / (hi - lo)) * (Hc - m.t - m.b); };
-        x2.clearRect(0, 0, Wc, Hc);
-        x2.font = '11px Inter, system-ui, sans-serif'; x2.fillStyle = '#6f7a92'; x2.strokeStyle = 'rgba(255,255,255,.07)'; x2.lineWidth = 1;
-        [lo, (lo + hi) / 2, hi].forEach(function (v) { x2.beginPath(); x2.moveTo(m.l, Y(v)); x2.lineTo(Wc - m.r, Y(v)); x2.stroke(); x2.textAlign = 'right'; x2.fillText(+v.toFixed(1), m.l - 6, Y(v) + 4); });
-        x2.textAlign = 'left'; x2.fillText(s.ylab, m.l, 12); x2.textAlign = 'right'; x2.fillText('control step ' + (p.k === 'before' ? Math.min(Math.round(f * s.steps), tr.end) : Math.round(f * s.steps)), Wc - m.r, Hc - 4);
-        x2.setLineDash([5, 5]); x2.strokeStyle = 'rgba(248,113,113,.65)';
-        s.lim.forEach(function (v) { x2.beginPath(); x2.moveTo(m.l, Y(v)); x2.lineTo(Wc - m.r, Y(v)); x2.stroke(); });
-        x2.setLineDash([]); x2.fillStyle = 'rgba(248,113,113,.85)'; x2.textAlign = 'right'; x2.fillText('limit: ' + s.why, Wc - m.r, Y(s.lim[0]) - 5);
-        var nmax = tr.x.length - 1, upto = p.k === 'before' ? Math.min(nmax, Math.floor(f * s.steps / tr.k)) : Math.floor(f * nmax);
-        for (var u = 0; u < tr.x[0].length; u++) {
-          x2.strokeStyle = SD.col[u % SD.col.length]; x2.lineWidth = 1.7; x2.beginPath();
-          for (var i = 0; i <= upto; i++) { var vv = Math.max(lo - (hi - lo) * .05, Math.min(hi + (hi - lo) * .05, tr.x[i][u])); i ? x2.lineTo(X(i * tr.k), Y(vv)) : x2.moveTo(X(0), Y(vv)); }
-          x2.stroke();
+  /* ------------------------------------------------------------ beyond robots: one system at a time, a clip and a chart that follows it */
+  var bd = $('#bey-data');
+  if (bd) {
+    var BD = JSON.parse(bd.textContent), st = $('.bstage'), vid = $('video', st), bi = 0, bvis = false, braf = 0, played = false;
+    var dprB = Math.min(2, window.devicePixelRatio || 1), bar = $('.bbar i', st), bplay = $('.bplay', st);
+    var stepAt = function (t) { return Math.min(1000, Math.floor(t * BD.fps + 1e-6) * 1000 / (BD.nf - 1)); };
+    var bdraw = function (step) {
+      var box = $$('.bx', st)[bi], cv = $('canvas', box), s = BD.s[bi];
+      var W2 = cv.clientWidth, H2 = cv.clientHeight;
+      if (!W2) return;
+      if (cv.width !== Math.round(W2 * dprB)) { cv.width = Math.round(W2 * dprB); cv.height = Math.round(H2 * dprB); }
+      var cx = cv.getContext('2d'); cx.setTransform(dprB, 0, 0, dprB, 0, 0);
+      var m = { l: 34, r: 10, t: 20, b: 22 }, lo = s.ylim[0], hi = s.ylim[1];
+      var X = function (k) { return m.l + k / 1000 * (W2 - m.l - m.r); };
+      var Y = function (v) { v = Math.max(lo, Math.min(hi, v)); return m.t + (1 - (v - lo) / (hi - lo)) * (H2 - m.t - m.b); };
+      cx.clearRect(0, 0, W2, H2);
+      cx.font = '11px Inter, system-ui, sans-serif'; cx.lineWidth = 1;
+      [lo, (lo + hi) / 2, hi].forEach(function (v) {
+        cx.strokeStyle = 'rgba(255,255,255,.07)'; cx.beginPath(); cx.moveTo(m.l, Y(v)); cx.lineTo(W2 - m.r, Y(v)); cx.stroke();
+        cx.fillStyle = '#6f7a92'; cx.textAlign = 'right'; cx.fillText(+v.toFixed(1), m.l - 6, Y(v) + 4);
+      });
+      cx.textAlign = 'left'; cx.fillText(s.ylab, m.l, 11);
+      cx.textAlign = 'left'; cx.fillText('0', X(0), H2 - 6); cx.textAlign = 'center'; cx.fillText('500', X(500), H2 - 6);
+      cx.textAlign = 'right'; cx.fillText('1000 control steps', X(1000), H2 - 6);
+      cx.setLineDash([5, 5]); cx.strokeStyle = 'rgba(248,113,113,.6)'; cx.beginPath(); cx.moveTo(m.l, Y(s.lim)); cx.lineTo(W2 - m.r, Y(s.lim)); cx.stroke(); cx.setLineDash([]);
+      cx.fillStyle = 'rgba(252,165,165,.9)'; cx.textAlign = 'right'; cx.fillText('limit: ' + s.why, W2 - m.r, Y(s.lim) - 5);
+      if (step < 1000) { cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.beginPath(); cx.moveTo(X(step), m.t); cx.lineTo(X(step), H2 - m.b); cx.stroke(); }
+      s.s.forEach(function (sr, j) {
+        cx.strokeStyle = BD.col[j]; cx.lineWidth = j === 0 ? 5 : 2.2; cx.globalAlpha = j === 0 ? .45 : 1; cx.lineJoin = 'round'; cx.beginPath();   // own system: a wide pale band, so WorldEdit on top of it shows where they coincide
+        var n = 0;
+        for (var i = 0; i < sr.pts.length && sr.pts[i][0] <= step; i++) { var pt = sr.pts[i]; n++ ? cx.lineTo(X(pt[0]), Y(pt[1])) : cx.moveTo(X(pt[0]), Y(pt[1])); }
+        cx.stroke(); cx.globalAlpha = 1;
+        if (sr.ended && step >= sr.end - 1) {
+          var xe = X(sr.end), ye = Y(sr.pts[sr.pts.length - 1][1]);
+          cx.strokeStyle = BD.col[j]; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(xe - 5, ye - 5); cx.lineTo(xe + 5, ye + 5); cx.moveTo(xe + 5, ye - 5); cx.lineTo(xe - 5, ye + 5); cx.stroke();
+          cx.fillStyle = '#fecaca'; cx.textAlign = 'left'; cx.font = '600 12px Inter, system-ui, sans-serif';
+          var lab = 'ended at step ' + sr.end + ': ' + s.why, lw = cx.measureText(lab).width, best = null;
+          [0.25, 0.45, 0.65, 0.85].forEach(function (fr) {             // put the label where the other two lines are not
+            var yl = m.t + fr * (H2 - m.t - m.b), d = 1e9;
+            s.s.forEach(function (o, q) { if (q === j) return; o.pts.forEach(function (pt) { var xp = X(pt[0]); if (pt[0] <= step && xp >= xe && xp <= xe + lw + 16) d = Math.min(d, Math.abs(Y(pt[1]) - yl)); }); });
+            if (!best || d > best.d) best = { d: d, y: yl };
+          });
+          cx.fillText(lab, xe + 10, best.y + 4);
+          cx.font = '11px Inter, system-ui, sans-serif';
         }
-        x2.textAlign = 'left'; x2.font = '600 12px Inter, system-ui, sans-serif'; x2.fillStyle = '#dbe5fb';
-        if (p.k === 'before' && upto >= nmax) {
-          var xe = X(tr.end); x2.strokeStyle = '#f87171'; x2.lineWidth = 2; x2.beginPath(); x2.moveTo(xe, m.t); x2.lineTo(xe, Hc - m.b); x2.stroke();
-          x2.fillStyle = '#fca5a5'; x2.fillText('ends at step ' + tr.end + ' (' + s.why + '), return ' + tr.ret, Math.min(xe + 8, Wc - 230), m.t + (Hc - m.t - m.b) / 2);
-        } else if (f > .02) {
-          x2.fillText(p.k === 'after' ? 'return ' + tr.ret + ' after ' + (tr.used / 1000).toFixed(1) + 'k steps on the target' : 'return ' + tr.ret, m.l + 6, m.t + 14);
-        }
-        if (ph._k !== p.k) { ph._k = p.k; ph.textContent = p.lab; ph.className = 'ph ' + p.cls; card.classList.toggle('alarm', p.k === 'before'); card.classList.toggle('good', p.k === 'after'); }
-        if (p.k === 'before' && upto < nmax) card.classList.remove('alarm');
-      };
-      var loop = function (ts) {
-        if (!start) start = ts;
-        var t = (ts - start) % total, acc = 0;
-        for (var i = 0; i < PH.length; i++) { var p = PH[i]; if (t < acc + p.dur + p.hold) { draw(i, Math.min(1, (t - acc) / p.dur)); break; } acc += p.dur + p.hold; }
-        if (vis2) rafS = requestAnimationFrame(loop);
-      };
-      sizeS();
-      if (reduce) { draw(2, 1); return; }
-      draw(0, 0);
-      seen(card, function (v) { var was = vis2; vis2 = v; if (v && !was) { start = 0; setTimeout(function () { cancelAnimationFrame(rafS); rafS = requestAnimationFrame(loop); }, delay); } }, { threshold: 0.3 });
-      window.addEventListener('resize', function () { sizeS(); });
-    });
+      });
+      if (bar) bar.style.width = (step / 10) + '%';
+    };
+    var now = function () { return played ? stepAt(vid.currentTime || 0) : 1000; };
+    var bloop = function () { bdraw(now()); if (bvis && !vid.paused) braf = requestAnimationFrame(bloop); };
+    var bset = function (i, play) {
+      bi = i;
+      $$('.bp', st).forEach(function (b, j) { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      $$('.bx', st).forEach(function (x, j) { x.hidden = j !== i; });
+      vid.poster = BD.s[i].poster; vid.src = BD.s[i].src;
+      if (play) { played = true; var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      bdraw(play ? 0 : now());
+    };
+    $$('.bp', st).forEach(function (b, j) { b.addEventListener('click', function () { bset(j, !reduce || played); }); });
+    vid.addEventListener('ended', function () { bset((bi + 1) % BD.s.length, true); });
+    vid.addEventListener('play', function () { played = true; st.classList.add('playing'); cancelAnimationFrame(braf); braf = requestAnimationFrame(bloop); });
+    vid.addEventListener('pause', function () { st.classList.remove('playing'); bdraw(now()); });
+    ['timeupdate', 'seeked'].forEach(function (ev) { vid.addEventListener(ev, function () { bdraw(now()); }); });
+    var toggle = function () { if (vid.paused) { played = true; var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } else vid.pause(); };
+    vid.addEventListener('click', toggle); if (bplay) bplay.addEventListener('click', toggle);
+    seen(st, function (v) {
+      bvis = v;
+      if (v && !reduce && vid.paused && !vid.ended) { played = true; var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      else if (!v && !vid.paused) vid.pause();
+    }, { threshold: 0.35 });
+    window.addEventListener('resize', function () { bdraw(now()); });
+    bdraw(1000);
   }
 })();
